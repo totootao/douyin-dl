@@ -33,6 +33,14 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+
+      - name: Diagnose registry auth scope
+        if: failure()
+        run: |
+          TOKEN=$(curl -s -u "$DOCKERHUB_USERNAME:$DOCKERHUB_TOKEN" "https://auth.docker.io/token?service=registry.docker.io&scope=repository:totootao/douyin-dl:push,pull" | python3 -c "import json,sys; print(json.load(sys.stdin).get('token',''))")
+          echo "token length: ${#TOKEN}"
+          echo "$TOKEN" | cut -d. -f2 | base64 -d 2>/dev/null | python3 -c "import json,sys; d=json.load(sys.stdin); print('granted access:', d.get('access'))" || true
+          curl -s -X POST "https://registry-1.docker.io/v2/totootao/douyin-dl/blobs/uploads/" -H "Authorization: Bearer $TOKEN" -o /dev/null -w "blob upload POST: http=%{http_code}\n"
       - name: Image size
         run: |
           echo "镜像已推送: tototao/douyin-dl:latest"
