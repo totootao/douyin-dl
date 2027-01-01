@@ -1,0 +1,30 @@
+[package]
+name = "douyin-dl"
+version = "1.0.0"
+edition = "2021"
+description = "Douyin downloader with web task management: single video, collection, and user all-videos with daily auto-follow. 抖音下载器：单视频/合集/UP主全部作品，支持每日跟随更新。"
+license = "MIT"
+
+[[bin]]
+name = "douyin-dl"
+path = "src/main.rs"
+
+[dependencies]
+axum = "0.8"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "signal", "sync"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls-native-roots", "rustls-tls-webpki-roots", "json", "gzip", "stream"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rusqlite = { version = "0.32", features = ["bundled"] }
+regex = "1"
+rand = "0.8"
+log = "0.4"
+env_logger = "0.11"
+futures-util = "0.3"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"
