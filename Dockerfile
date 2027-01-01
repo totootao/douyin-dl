@@ -10,7 +10,7 @@ COPY Cargo.toml Cargo.lock* ./
 COPY src ./src
 COPY static ./static
 
-ENV RUSTFLAGS="-C target-feature=+crt-static"
+# alpine 基础镜像默认目标即 x86_64-unknown-linux-musl（默认静态链接 crt-static）
 RUN cargo build --release && strip target/release/douyin-dl
 
 FROM scratch
