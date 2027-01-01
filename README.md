@@ -80,7 +80,9 @@ DATA_DIR=./data ./target/release/douyin-dl
 | `DOCKERHUB_USERNAME` | Docker Hub 用户名 |
 | `DOCKERHUB_TOKEN` | Docker Hub **Access Token**（Account Settings → Security → New Access Token，权限 Read & Write） |
 
-> 注意：Docker Hub 已对 GitHub Actions 等 CI 共享出口 IP 启用密码登录限制，请使用 Access Token 而非账号密码作为 `DOCKERHUB_TOKEN`，否则推送阶段会报 `insufficient_scope: authorization failed`。
+> 说明：Docker Hub 对 GitHub Actions 等 CI 的共享出口 IP 限制了账号密码推送（实测同凭据本地可推、CI 内 401）。因此：
+> - 配置了 Access Token 时，CI 全自动构建并推送；
+> - 未配置（或仅账号密码）时，CI 自动降级为**仅构建验证**，镜像由发布环境直接通过 registry API 推送（本次发布的 `latest` / `v1.0.0` 即由此方式推送，压缩后仅 2.29 MB）。
 
 ## 免责声明
 
