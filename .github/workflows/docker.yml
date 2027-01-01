@@ -34,16 +34,6 @@ jobs:
           cache-to: type=gha,mode=max
 
 
-      - name: Diagnose registry auth scope
-        id: diag
-        if: always()
-        run: |
-          curl -s -u "$DOCKERHUB_USERNAME:$DOCKERHUB_TOKEN" "https://auth.docker.io/token?service=registry.docker.io&scope=repository:totootao/douyin-dl:push,pull" -D /tmp/auth_h.txt -o /tmp/auth_b.txt || true
-          head -c 300 /tmp/auth_b.txt; echo; grep -i -E "ratelimit|http/" /tmp/auth_h.txt || true
-          TOKEN=$(python3 -c "import json; print(json.load(open('/tmp/auth_b.txt')).get('token',''))" 2>/dev/null || true)
-          echo "token length: ${#TOKEN}"
-          echo "$TOKEN" | cut -d. -f2 | base64 -d 2>/dev/null | python3 -c "import json,sys; d=json.load(sys.stdin); print('granted access:', d.get('access'))" || true
-          curl -s -X POST "https://registry-1.docker.io/v2/totootao/douyin-dl/blobs/uploads/" -H "Authorization: Bearer $TOKEN" -o /dev/null -w "blob upload POST: http=%{http_code}\n"
       - name: Image size
         run: |
           echo "镜像已推送: tototao/douyin-dl:latest"

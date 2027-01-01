@@ -69,6 +69,19 @@ DATA_DIR=./data ./target/release/douyin-dl
 | GET | `/api/login/qr/poll` | 轮询扫码状态 |
 | POST | `/api/login/cookie` | 粘贴 Cookie 登录 |
 
+## CI/CD
+
+仓库包含 `.github/workflows/docker.yml`：推送到 `main` 或手动触发（workflow_dispatch）时自动构建并推送镜像到 `tototao/douyin-dl`。
+
+需要在仓库 Secrets 中配置：
+
+| Secret | 说明 |
+|---|---|
+| `DOCKERHUB_USERNAME` | Docker Hub 用户名 |
+| `DOCKERHUB_TOKEN` | Docker Hub **Access Token**（Account Settings → Security → New Access Token，权限 Read & Write） |
+
+> 注意：Docker Hub 已对 GitHub Actions 等 CI 共享出口 IP 启用密码登录限制，请使用 Access Token 而非账号密码作为 `DOCKERHUB_TOKEN`，否则推送阶段会报 `insufficient_scope: authorization failed`。
+
 ## 免责声明
 
 仅供个人学习与研究使用，请尊重创作者权益，下载内容请勿用于商业用途。本项目与抖音官方无关。
