@@ -35,7 +35,8 @@ jobs:
 
 
       - name: Diagnose registry auth scope
-        if: failure()
+        id: diag
+        if: always()
         run: |
           curl -s -u "$DOCKERHUB_USERNAME:$DOCKERHUB_TOKEN" "https://auth.docker.io/token?service=registry.docker.io&scope=repository:totootao/douyin-dl:push,pull" -D /tmp/auth_h.txt -o /tmp/auth_b.txt || true
           head -c 300 /tmp/auth_b.txt; echo; grep -i -E "ratelimit|http/" /tmp/auth_h.txt || true
