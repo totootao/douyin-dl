@@ -49,7 +49,7 @@ pub async fn engine_loop(state: Arc<AppState>) {
         let next = next_pending_task(&state.db);
         match next {
             Some(task) => {
-                log::info!("开始执行任务 #{} [{}] {}", task.id, task.kind, task.title);
+                log::info!("开始执行任务 #{} [{}] {} | 提交链接: {}", task.id, task.kind, task.title, task.url);
                 execute_task(&state, task).await;
             }
             None => {
@@ -330,7 +330,14 @@ async fn download_pending(state: &Arc<AppState>, task_id: i64) -> (usize, usize)
     for r in results {
         match r {
             Ok(Ok(())) => ok += 1,
-            _ => failed += 1,
+            Ok(Err(e)) => {
+                failed += 1;
+                log::error!("任务 #{} 条目下载失败：{e}", task_id);
+            }
+            Err(e) => {
+                failed += 1;
+                log::error!("任务 #{} 条目下载任务异常：{e}", task_id);
+            }
         }
     }
     (ok, failed)
@@ -388,8 +395,23 @@ async fn download_one(state: Arc<AppState>, task_id: i64, item: Item, dir: Strin
                 rusqlite::params![last_err, item.id],
             );
         }
+        log::error!(
+            "任务 #{} 条目 #{} 「{}」下载失败：{last_err} | 类型: {} | URL: {}",
+            task_id,
+            item.id,
+            if item.title.is_empty() { "(无标题)" } else { &item.title },
+            item.kind,
+            item.url.replace('\n', " ; ")
+        );
         return Err(last_err);
     }
+    log::info!(
+        "任务 #{} 条目 #{} 「{}」下载完成：{:.2} MB",
+        task_id,
+        item.id,
+        if item.title.is_empty() { "(无标题)" } else { &item.title },
+        total_size as f64 / 1048576.0
+    );
     {
         let conn = state.db.0.lock().unwrap();
         let _ = conn.execute(
@@ -405,6 +427,7 @@ async fn download_one(state: Arc<AppState>, task_id: i64, item: Item, dir: Strin
 }
 
 async fn stream_download(client: &reqwest::Client, url: &str, dest: &str) -> Result<i64, String> {
+    log::info!("开始下载: {url}");
     let resp = client
         .get(url)
         .header("User-Agent", douyin::UA_MOBILE)
@@ -413,7 +436,25 @@ async fn stream_download(client: &reqwest::Client, url: &str, dest: &str) -> Res
         .await
         .map_err(|e| format!("下载请求失败: {e}"))?;
     if !resp.status().is_success() {
-        return Err(format!("下载返回 {}", resp.status()));
+        let status = resp.status();
+        let ct = resp
+            .headers()
+            .get("content-type")
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("-")
+            .to_string();
+        let len = resp
+            .headers()
+            .get("content-length")
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("-")
+            .to_string();
+        // 读取部分响应体帮助定位风控/错误页
+        let body_head = resp.text().await.unwrap_or_default();
+        let body_head: String = body_head.chars().take(200).collect();
+        return Err(format!(
+            "下载返回 {status} (content-type: {ct}, content-length: {len}, body: {body_head})"
+        ));
     }
     let mut file = tokio::fs::File::create(dest).await.map_err(|e| format!("创建文件失败: {e}"))?;
     let mut size: i64 = 0;

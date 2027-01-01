@@ -1,6 +1,6 @@
 [package]
 name = "douyin-dl"
-version = "1.0.0"
+version = "1.0.2"
 edition = "2021"
 description = "Douyin downloader with web task management: single video, collection, and user all-videos with daily auto-follow. 抖音下载器：单视频/合集/UP主全部作品，支持每日跟随更新。"
 license = "MIT"
